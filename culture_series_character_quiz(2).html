@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8dce8">
+  <title>Which Crush Culture Series Character Are You?</title>
+  <style>
+    :root {
+      --pink: #f3bfd3;
+      --deep: #a84d73;
+      --ink: #49343e;
+      --muted: #876d79;
+      --paper: #fffafd;
+      --line: #f0dce5;
+      --soft: #fbeef3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 32px 16px;
+      color: var(--ink);
+      background: linear-gradient(145deg, #fff7fa 0%, #f8e3ec 55%, #fceff4 100%);
+      font-family: Georgia, "Times New Roman", serif;
+    }
+    .page { width: min(760px, 100%); margin: 0 auto; }
+    header { text-align: center; margin: 22px 0 28px; }
+    h1 { font-size: clamp(2.1rem, 7vw, 3.5rem); line-height: 1.03; margin: 12px 0; font-weight: 500; }
+    header p { color: var(--muted); font: 14px/1.7 Arial, sans-serif; max-width: 480px; margin: 0 auto; }
+    .quiz-card {
+      background: rgba(255,250,253,.94); border: 1px solid #f2dce6;
+      border-radius: 22px; padding: clamp(22px, 5vw, 38px);
+      box-shadow: 0 18px 55px rgba(142, 73, 103, .09);
+    }
+    .topline { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 12px; }
+    .counter { color: var(--muted); font: 12px Arial, sans-serif; }
+    .progress { height: 5px; background: #f5e5ec; border-radius: 20px; overflow: hidden; margin-bottom: 30px; }
+    .progress-fill { height: 100%; width: 0; background: #d987a8; transition: width .25s ease; }
+    .question-label { color: var(--deep); font: 700 11px Arial, sans-serif; letter-spacing: .14em; text-transform: uppercase; }
+    h2 { font-size: clamp(1.35rem, 4vw, 1.8rem); line-height: 1.35; font-weight: 500; margin: 12px 0 24px; }
+    .answers { display: grid; gap: 11px; }
+    .answer {
+      display: block; width: 100%; text-align: left; cursor: pointer;
+      padding: 15px 17px; border: 1px solid var(--line); border-radius: 13px;
+      background: #fff; color: var(--ink); font: 14px/1.55 Arial, sans-serif;
+      transition: border-color .18s, background .18s, transform .18s;
+    }
+    .answer:hover { border-color: #d98eac; background: #fff6fa; transform: translateY(-1px); }
+    .answer:focus-visible, button:focus-visible { outline: 3px solid #d98eac; outline-offset: 3px; }
+    .answer.selected { border-color: var(--deep); background: #fcecf3; }
+    .answer .letter { color: #bd7291; font: 700 11px Arial, sans-serif; margin-right: 9px; }
+    .nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 26px; }
+    .nav button, .restart {
+      border: 0; border-radius: 999px; padding: 12px 21px; cursor: pointer;
+      background: var(--deep); color: white; font: 700 12px Arial, sans-serif;
+      letter-spacing: .04em;
+    }
+    .nav button:disabled { opacity: .35; cursor: not-allowed; }
+    .back { background: transparent !important; color: var(--deep) !important; padding-left: 0 !important; }
+    .hint { color: #a18a95; font: 11px Arial, sans-serif; }
+    .result { text-align: center; padding: 10px 0 4px; }
+    .result h2 { font-size: clamp(2rem, 7vw, 3rem); margin: 8px 0 10px; }
+    .result .subtitle { color: var(--deep); font: 700 11px Arial, sans-serif; letter-spacing: .16em; text-transform: uppercase; }
+    .result p { max-width: 500px; margin: 12px auto; color: var(--muted); font: 14px/1.8 Arial, sans-serif; }
+    .result .quote { margin: 24px auto; padding: 17px; max-width: 470px; background: var(--soft); border-radius: 14px; color: #795466; font-style: italic; line-height: 1.6; }
+    .result .restart { margin-top: 10px; }
+    .hidden { display: none; }
+    @media (max-width: 480px) {
+      body { padding: 22px 12px; }
+      .quiz-card { border-radius: 17px; }
+      .answer { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <h1>Which Crush Culture Series Character Are You?</h1>
+    </header>
+
+    <section class="quiz-card" aria-live="polite">
+      <div id="quiz">
+        <div class="topline">
+          <span class="question-label">The little what-if test</span>
+          <span class="counter" id="counter">Question 1 of 8</span>
+        </div>
+        <div class="progress"><div class="progress-fill" id="progress"></div></div>
+        <div class="question-label">Imagine this…</div>
+        <h2 id="question"></h2>
+        <div class="answers" id="answers"></div>
+        <div class="nav">
+          <button class="back" id="back" type="button">← Back</button>
+          <span class="hint">There are no wrong answers. Probably.</span>
+          <button id="next" type="button" disabled>Next →</button>
+        </div>
+      </div>
+      <div id="result" class="result hidden"></div>
+    </section>
+  </main>
+
+  <script>
+    const characters = {
+      Sahil: {
+        title: "The lovingly chaotic one",
+        description: "You run on affection, appetite, and a very selective sense of responsibility. You might ignore the entire world, but never your favourite person—or a good meal.",
+        quote: "Your priorities are simple. Your devotion is not."
+      },
+      Karan: {
+        title: "The well-meaning disaster",
+        description: "Your heart is always in the right place. Your plans, unfortunately, take the scenic route through three avoidable mishaps. You're earnest, endearing, and impossible not to forgive.",
+        quote: "You tried your best. That is both the problem and the charm."
+      },
+      Aryan: {
+        title: "The romantic overthinker",
+        description: "Your brain is always three steps ahead, and your patience is usually three steps behind. You understand love in exquisite detail—other people's situations, however, deserve a spreadsheet.",
+        quote: "Feelings are complicated. You would still like to optimise them."
+      },
+      Zara: {
+        title: "The guarded genius",
+        description: "You find comfort in numbers, clarity, and having your own space. You don't let people in easily, but the ones who make it past your walls matter more than you let on.",
+        quote: "You are not grumpy. You are simply unconvinced."
+      },
+      Vinaya: {
+        title: "The social mastermind",
+        description: "You can read a room before everyone has found their seats. Warm, observant, and effortlessly connected, you know exactly when to intervene—and when to let the drama unfold.",
+        quote: "You didn't hear it from anyone. You just noticed."
+      },
+      Ada: {
+        title: "The quiet, blunt observer",
+        description: "You prefer your own little world, your favourite stories, and people who don't demand constant conversation. You may be shy, but your honesty has absolutely no shyness whatsoever.",
+        quote: "You said what you said. Now back to your anime."
+      }
+    };
+
+    // Each option awards one point to the character whose response it best reflects.
+    const questions = [
+      {
+        q: "Your friends are planning a spontaneous day out. What is your first thought?",
+        a: [
+          ["Is there food? Tell me where and when.", "Sahil"],
+          ["I'll organise it! ...Wait, I may have booked the wrong place.", "Karan"],
+          ["What is the objective, estimated travel time, and expected outcome?", "Aryan"],
+          ["I have work to do. What is the probability this is worth my time?", "Zara"],
+          ["Who is coming? I need to know the group dynamics.", "Vinaya"],
+          ["Can we go somewhere quiet? I could bring my manga.", "Ada"]
+        ]
+      },
+      {
+        q: "Someone you care about texts, 'We need to talk.' You…",
+        a: [
+          ["Ask if they've eaten. Then panic if they say no.", "Sahil"],
+          ["Send six reassuring messages, three of which make it worse.", "Karan"],
+          ["Analyse the punctuation, timing, and possible implications.", "Aryan"],
+          ["Reply, 'About what?' and refuse to speculate without data.", "Zara"],
+          ["Call immediately. Tone tells you more than text ever will.", "Vinaya"],
+          ["Stare at the message for ten minutes before replying honestly.", "Ada"]
+        ]
+      },
+      {
+        q: "A friend is making a terrible romantic decision. What do you do?",
+        a: [
+          ["Support them, provided this doesn't interrupt my meal.", "Sahil"],
+          ["Try to help, accidentally make the situation ten times more confusing.", "Karan"],
+          ["Present a thoroughly reasoned argument against it.", "Aryan"],
+          ["Tell them exactly why the numbers—and the person—don't add up.", "Zara"],
+          ["Figure out what they really want and gently steer them there.", "Vinaya"],
+          ["Say, 'That sounds like a bad idea,' then offer to sit with them.", "Ada"]
+        ]
+      },
+      {
+        q: "At a party where you barely know anyone, where would we find you?",
+        a: [
+          ["Near the snacks. Obviously.", "Sahil"],
+          ["Trying to help the host and somehow spilling something.", "Karan"],
+          ["In a corner, wondering why everyone is shouting.", "Aryan"],
+          ["At a table, solving a puzzle on my phone.", "Zara"],
+          ["In the middle of three conversations, somehow keeping up with all of them.", "Vinaya"],
+          ["In the quietest room, hoping nobody asks me to dance.", "Ada"]
+        ]
+      },
+      {
+        q: "You have an entire free Sunday. The ideal plan is…",
+        a: [
+          ["Good food, my favourite person, and absolutely no obligations.", "Sahil"],
+          ["A plan with friends. I will make it fun, even if I mess up the details.", "Karan"],
+          ["A thoughtful date or a book, preferably with a well-planned schedule.", "Aryan"],
+          ["Peace, a challenging problem, and nobody disturbing me.", "Zara"],
+          ["A little bit of everything—and maybe meeting someone new.", "Vinaya"],
+          ["Anime, comfort food, and not leaving my room.", "Ada"]
+        ]
+      },
+      {
+        q: "Your group project is falling apart the night before the deadline. You…",
+        a: [
+          ["Ask who's ordering dinner. We need fuel for this crisis.", "Sahil"],
+          ["Volunteer to fix everything, then discover I've made a new problem.", "Karan"],
+          ["Take charge, make a precise task list, and get irritated when nobody follows it.", "Aryan"],
+          ["Quietly solve the hardest part because explaining it would take longer.", "Zara"],
+          ["Check in with everyone, redistribute tasks, and keep morale alive.", "Vinaya"],
+          ["Do my assigned section perfectly and point out the obvious flaw.", "Ada"]
+        ]
+      },
+      {
+        q: "Someone misunderstands your intentions. What's your instinct?",
+        a: [
+          ["I don't care what everyone thinks—as long as my person gets me.", "Sahil"],
+          ["Explain myself badly, apologise, and somehow make it sweeter.", "Karan"],
+          ["Correct every inaccurate detail. This is not up for debate.", "Aryan"],
+          ["Withdraw. I don't have the energy to explain myself to everyone.", "Zara"],
+          ["Read the situation and find the best way to clear things up.", "Vinaya"],
+          ["Say exactly what I meant. If they still misunderstand, that's on them.", "Ada"]
+        ]
+      },
+      {
+        q: "Which tiny thing would make your day unexpectedly wonderful?",
+        a: [
+          ["My favourite meal appearing in front of me. Extra points if shared.", "Sahil"],
+          ["Someone appreciating that I was genuinely trying to help.", "Karan"],
+          ["A thoughtful, perfectly timed romantic gesture.", "Aryan"],
+          ["Solving a difficult problem after refusing to give up.", "Zara"],
+          ["A lovely conversation with someone I just clicked with.", "Vinaya"],
+          ["Someone remembering a niche thing I mentioned once.", "Ada"]
+        ]
+      }
+    ];
+
+    let current = 0;
+    const chosen = Array(questions.length).fill(null);
+    const questionEl = document.getElementById("question");
+    const answersEl = document.getElementById("answers");
+    const counterEl = document.getElementById("counter");
+    const progressEl = document.getElementById("progress");
+    const nextBtn = document.getElementById("next");
+    const backBtn = document.getElementById("back");
+
+    function renderQuestion() {
+      const item = questions[current];
+      counterEl.textContent = `Question ${current + 1} of ${questions.length}`;
+      progressEl.style.width = `${(current / questions.length) * 100}%`;
+      questionEl.textContent = item.q;
+      answersEl.innerHTML = "";
+      item.a.forEach(([label, character], index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "answer" + (chosen[current] === index ? " selected" : "");
+        button.innerHTML = `<span class="letter">${String.fromCharCode(65 + index)}.</span>`;
+        button.append(document.createTextNode(label));
+        button.setAttribute("aria-pressed", chosen[current] === index ? "true" : "false");
+        button.addEventListener("click", () => {
+          chosen[current] = index;
+          [...answersEl.children].forEach((el, i) => {
+            el.classList.toggle("selected", i === index);
+            el.setAttribute("aria-pressed", i === index ? "true" : "false");
+          });
+          nextBtn.disabled = false;
+        });
+        answersEl.appendChild(button);
+      });
+      nextBtn.disabled = chosen[current] === null;
+      nextBtn.textContent = current === questions.length - 1 ? "See my result" : "Next →";
+      backBtn.style.visibility = current === 0 ? "hidden" : "visible";
+    }
+
+    function showResult() {
+      const scores = Object.fromEntries(Object.keys(characters).map(name => [name, 0]));
+      chosen.forEach((answerIndex, questionIndex) => {
+        if (answerIndex !== null) scores[questions[questionIndex].a[answerIndex][1]]++;
+      });
+      const highScore = Math.max(...Object.values(scores));
+      const winners = Object.keys(scores).filter(name => scores[name] === highScore);
+      const winner = winners[Math.floor(Math.random() * winners.length)];
+      const character = characters[winner];
+
+      document.getElementById("quiz").classList.add("hidden");
+      const result = document.getElementById("result");
+      result.classList.remove("hidden");
+      result.innerHTML = `
+        
+        
+        <h2>${winner}</h2>
+        <div class="subtitle">${character.title}</div>
+        <p>${character.description}</p>
+        <div class="quote">“${character.quote}”</div>
+        <button class="restart" type="button" id="restart">Take the quiz again</button>
+      `;
+      progressEl.style.width = "100%";
+      document.getElementById("restart").addEventListener("click", () => {
+        current = 0;
+        chosen.fill(null);
+        result.classList.add("hidden");
+        document.getElementById("quiz").classList.remove("hidden");
+        renderQuestion();
+      });
+    }
+
+    nextBtn.addEventListener("click", () => {
+      if (chosen[current] === null) return;
+      if (current < questions.length - 1) {
+        current++;
+        renderQuestion();
+      } else {
+        showResult();
+      }
+    });
+    backBtn.addEventListener("click", () => {
+      if (current > 0) {
+        current--;
+        renderQuestion();
+      }
+    });
+
+    renderQuestion();
+  </script>
+</body>
+</html>
